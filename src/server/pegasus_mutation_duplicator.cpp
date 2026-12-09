@@ -41,7 +41,6 @@
 #include "gutil/map_util.h"
 #include "pegasus/client.h"
 #include "pegasus_key_schema.h"
-#include "pegasus_rpc_types.h"
 #include "rpc/rpc_message.h"
 #include "rrdb/rrdb.code.definition.h"
 #include "rrdb/rrdb_types.h"
