@@ -2199,6 +2199,23 @@ private:
         return ::dsn::ERR_FILE_OPERATION_FAILED;
     }
 
+    // LOCK is an empty (0-byte) sentinel: RocksDB takes an advisory POSIX lock on its inode and
+    // creates it only for read-write opens (db_impl_open.cc: `if (!read_only) LockFile`). A
+    // directory produced by CreateCheckpoint() has no LOCK, and our own open of the copy is
+    // read-only as well, so the normal path filters nothing; keep the guard for checkpoints left
+    // by older builds (which opened the copy read-write) and to stop a future read-write open from
+    // making learners fail with ERR_HANDLE_EOF while copying this empty file. LOG is plain text,
+    // safe to copy, and kept so the source-side log remains available for debugging.
+    state.files.erase(std::remove_if(state.files.begin(),
+                                     state.files.end(),
+                                     [](const std::string &f) {
+                                         auto pos = f.find_last_of('/');
+                                         const std::string name =
+                                             pos == std::string::npos ? f : f.substr(pos + 1);
+                                         return name == "LOCK";
+                                     }),
+                      state.files.end());
+
     state.from_decree_excluded = 0;
     state.to_decree_included = ci;
 

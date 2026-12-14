@@ -403,13 +403,19 @@ ExternalProject_Add(jemalloc
 
 option(ROCKSDB_PORTABLE "build a portable binary" OFF)
 
-# The patch name '0879c240' means the patch of rocksdb:
-# https://github.com/facebook/rocksdb/commit/0879c240404b00142ba4718f36cd3f2bd537192d
+# Upgrade to facebook/rocksdb v8.5.3 so that the 2.5 branch shares the same RocksDB
+# generation as master.
+#
+# The tag-11 patch is the compatibility half of the internal MR "fix(rocksdb): 8.5.3 与 2.4.x
+# 双向兼容": RocksDB v8.5.3 writes kMinLogNumberToKeep at tag 10, while the 2.4.x Pegasus fork
+# reserves tag 10 for its own kLastFlushSeqDecree and keeps min-log-number at tag 11. Emitting
+# tag 11 (and tolerating both when reading) keeps a MANIFEST produced here readable by 2.4.x.
+# See thirdparty/patches/rocksdb-853-tag11-minlog.patch.
 ExternalProject_Add(rocksdb
-        URL ${OSS_URL_PREFIX}/rocksdb-6.6.4.tar.gz
-        https://github.com/facebook/rocksdb/archive/refs/tags/v6.6.4.tar.gz
-        URL_MD5 7f7fcca3e96b7d83ef332804c90070c8
-        PATCH_COMMAND patch -p1 < ${TP_DIR}/rocksdb_fix_atomic_flush_0879c240.patch
+        URL ${OSS_URL_PREFIX}/rocksdb-v8.5.3.tar.gz
+        https://github.com/facebook/rocksdb/archive/refs/tags/v8.5.3.tar.gz
+        URL_MD5 f03eac50ec958a21a7cb56183afb8fe4
+        PATCH_COMMAND patch -p1 -f < ${TP_DIR}/patches/rocksdb-853-tag11-minlog.patch
         DEPENDS jemalloc
         CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=${TP_OUTPUT}
         -DFAIL_ON_WARNINGS=OFF
@@ -428,6 +434,8 @@ ExternalProject_Add(rocksdb
         -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
         -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
         -DPORTABLE=${ROCKSDB_PORTABLE}
+        DOWNLOAD_EXTRACT_TIMESTAMP true
+        DOWNLOAD_NO_PROGRESS true
         )
 
 ExternalProject_Add(http-parser
