@@ -17,9 +17,11 @@
 
 #include "replica/bulk_load/replica_bulk_loader.h"
 
-#include <algorithm> // IWYU pragma: keep
+#include <gtest/gtest-message.h>
+#include <gtest/gtest-test-part.h>
 #include <gtest/gtest.h>
-#include <fstream> // IWYU pragma: keep
+#include <algorithm> // IWYU pragma: keep
+#include <fstream>   // IWYU pragma: keep
 #include <memory>
 #include <vector>
 
