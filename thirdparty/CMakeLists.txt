@@ -415,7 +415,11 @@ ExternalProject_Add(rocksdb
         URL ${OSS_URL_PREFIX}/rocksdb-v8.5.3.tar.gz
         https://github.com/facebook/rocksdb/archive/refs/tags/v8.5.3.tar.gz
         URL_MD5 f03eac50ec958a21a7cb56183afb8fe4
-        PATCH_COMMAND patch -p1 -f < ${TP_DIR}/patches/rocksdb-853-tag11-minlog.patch
+        # Upstream #11724: accept the well-known CMake boolean representations for PORTABLE.
+        # Without it `-DPORTABLE=OFF` (rocKSDB_PORTABLE's default on this branch) is taken as a
+        # CPU type and ends up as `-march=OFF`.
+        PATCH_COMMAND patch -p1 -f < ${TP_DIR}/fix_rocksdb-cmake-PORTABLE-option.patch
+        COMMAND patch -p1 -f < ${TP_DIR}/patches/rocksdb-853-tag11-minlog.patch
         DEPENDS jemalloc
         CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=${TP_OUTPUT}
         -DFAIL_ON_WARNINGS=OFF
