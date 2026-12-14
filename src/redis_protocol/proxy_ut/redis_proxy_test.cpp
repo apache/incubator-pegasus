@@ -18,7 +18,7 @@
  */
 
 #include <boost/asio.hpp> // IWYU pragma: keep
-#include <algorithm> // IWYU pragma: keep
+#include <algorithm>      // IWYU pragma: keep
 #include <boost/system/error_code.hpp>
 // IWYU pragma: no_include <gtest/gtest-message.h>
 // IWYU pragma: no_include <gtest/gtest-test-part.h>
