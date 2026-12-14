@@ -18,19 +18,7 @@
  */
 
 #include <boost/asio.hpp> // IWYU pragma: keep
-// IWYU pragma: no_include <boost/asio/buffer.hpp>
-// IWYU pragma: no_include <boost/asio/detail/type_traits.hpp>
-// IWYU pragma: no_include <boost/asio/impl/io_context.ipp>
-// IWYU pragma: no_include <boost/asio/impl/read.hpp>
-// IWYU pragma: no_include <boost/asio/impl/write.hpp>
-// IWYU pragma: no_include <boost/asio/io_service.hpp>
-// IWYU pragma: no_include <boost/asio/ip/address.hpp>
-// IWYU pragma: no_include <boost/asio/ip/address_v4.hpp>
-// IWYU pragma: no_include <boost/asio/ip/impl/address.ipp>
-// IWYU pragma: no_include <boost/asio/ip/impl/address_v4.ipp>
-// IWYU pragma: no_include <boost/asio/ip/tcp.hpp>
-// IWYU pragma: no_include <boost/asio/socket_base.hpp>
-#include <algorithm>
+#include <algorithm> // IWYU pragma: keep
 #include <boost/system/error_code.hpp>
 // IWYU pragma: no_include <gtest/gtest-message.h>
 // IWYU pragma: no_include <gtest/gtest-test-part.h>

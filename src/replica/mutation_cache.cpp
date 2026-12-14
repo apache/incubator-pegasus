@@ -26,6 +26,8 @@
 
 #include "mutation_cache.h"
 
+#include <ext/alloc_traits.h>
+
 #include "consensus_types.h"
 #include "mutation.h"
 #include "utils/autoref_ptr.h"

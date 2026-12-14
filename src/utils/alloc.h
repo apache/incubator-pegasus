@@ -23,7 +23,7 @@
 // where CACHELINE_SIZE is defined.
 #ifdef CACHELINE_SIZE
 
-#include <algorithm>
+#include <algorithm> // IWYU pragma: keep
 #include <stddef.h>
 #include <functional>
 #include <memory>

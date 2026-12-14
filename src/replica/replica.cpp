@@ -26,7 +26,7 @@
 
 #include "replica.h"
 
-#include <algorithm>
+#include <algorithm> // IWYU pragma: keep
 #include <fmt/core.h>
 #include <rocksdb/status.h>
 #include <functional>

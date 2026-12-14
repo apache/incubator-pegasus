@@ -27,6 +27,7 @@
 #include "asio_rpc_session.h"
 
 #include <boost/asio.hpp> // IWYU pragma: keep
+#include <ext/alloc_traits.h>
 #include <cstddef>
 #include <iterator>
 #include <new>
