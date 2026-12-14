@@ -23,6 +23,7 @@
 // where CACHELINE_SIZE is defined.
 #ifdef CACHELINE_SIZE
 
+#include <algorithm>
 #include <stddef.h>
 #include <functional>
 #include <memory>

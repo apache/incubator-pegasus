@@ -26,6 +26,7 @@
 
 #include "utils/command_manager.h"
 
+#include <algorithm>
 #include <stdlib.h>
 #include <chrono>
 #include <limits>

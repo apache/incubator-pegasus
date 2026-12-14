@@ -26,6 +26,7 @@
 
 #include "replica.h"
 
+#include <algorithm>
 #include <fmt/core.h>
 #include <rocksdb/status.h>
 #include <functional>

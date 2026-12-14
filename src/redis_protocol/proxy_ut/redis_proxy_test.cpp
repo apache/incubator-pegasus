@@ -30,6 +30,7 @@
 // IWYU pragma: no_include <boost/asio/ip/impl/address_v4.ipp>
 // IWYU pragma: no_include <boost/asio/ip/tcp.hpp>
 // IWYU pragma: no_include <boost/asio/socket_base.hpp>
+#include <algorithm>
 #include <boost/system/error_code.hpp>
 // IWYU pragma: no_include <gtest/gtest-message.h>
 // IWYU pragma: no_include <gtest/gtest-test-part.h>
