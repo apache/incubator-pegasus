@@ -24,7 +24,6 @@
 #ifdef CACHELINE_SIZE
 
 #include <stddef.h>
-#include <algorithm>
 #include <functional>
 #include <memory>
 #include <new>

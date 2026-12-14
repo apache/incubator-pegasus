@@ -33,6 +33,7 @@
  *     xxxx-xx-xx, author, fix bug about xxx
  */
 
+#include <fmt/std.h> // IWYU pragma: keep
 #include <inttypes.h>
 #include <stdio.h>
 #include <algorithm>
@@ -46,9 +47,6 @@
 #include <utility>
 #include <vector>
 
-#include <fmt/std.h> // IWYU pragma: keep
-
-#include "aio/aio_task.h"
 #include "common/fs_manager.h"
 #include "common/gpid.h"
 #include "common/replication.codes.h"

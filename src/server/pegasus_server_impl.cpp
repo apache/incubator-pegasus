@@ -25,7 +25,6 @@
 #include <rocksdb/advanced_cache.h>
 #include <rocksdb/convenience.h>
 #include <rocksdb/db.h>
-#include <rocksdb/env.h>
 #include <rocksdb/iterator.h>
 #include <rocksdb/rate_limiter.h>
 #include <rocksdb/statistics.h>
@@ -1640,6 +1639,7 @@ dsn::error_code pegasus_server_impl::start(int argc, char **argv)
         // trailing bool.
         rocksdb::ConfigOptions config_options;
         config_options.ignore_unknown_options = true;
+        config_options.env = rocksdb::Env::Default();
         auto status =
             rocksdb::LoadLatestOptions(config_options, rdb_path, &loaded_db_opt, &loaded_cf_descs);
         if (!status.ok()) {
@@ -1684,6 +1684,9 @@ dsn::error_code pegasus_server_impl::start(int argc, char **argv)
     rocksdb::ConfigOptions config_options;
     config_options.ignore_unknown_options = true;
     config_options.ignore_unsupported_options = true;
+    config_options.sanity_level =
+        rocksdb::ConfigOptions::SanityLevel::kSanityLevelLooselyCompatible;
+    config_options.env = rocksdb::Env::Default();
     auto s =
         rocksdb::CheckOptionsCompatibility(config_options, rdb_path, _db_opts, column_families);
     if (!s.ok() && !s.IsNotFound() && !has_incompatible_db_options) {
