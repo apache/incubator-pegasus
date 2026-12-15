@@ -1637,10 +1637,9 @@ dsn::error_code pegasus_server_impl::start(int argc, char **argv)
         rocksdb::ColumnFamilyOptions loaded_data_cf_opts;
         // Set `ignore_unknown_options` true for forward compatibility.
         // From RocksDB 7 on, LoadLatestOptions() takes a ConfigOptions instead of an Env plus a
-        // trailing bool.
+        // trailing bool; everything else keeps its default (env = Env::Default()).
         rocksdb::ConfigOptions config_options;
         config_options.ignore_unknown_options = true;
-        config_options.env = rocksdb::Env::Default();
         auto status =
             rocksdb::LoadLatestOptions(config_options, rdb_path, &loaded_db_opt, &loaded_cf_descs);
         if (!status.ok()) {
@@ -1681,13 +1680,10 @@ dsn::error_code pegasus_server_impl::start(int argc, char **argv)
     std::vector<rocksdb::ColumnFamilyDescriptor> column_families(
         {{DATA_COLUMN_FAMILY_NAME, _table_data_cf_opts}, {META_COLUMN_FAMILY_NAME, _meta_cf_opts}});
     // From RocksDB 7 on, CheckOptionsCompatibility() takes a ConfigOptions instead of an Env plus a
-    // trailing bool.
+    // trailing bool. Only `ignore_unknown_options` is carried over from the old call so that the
+    // check keeps the same strictness as before (sanity level stays at its default, exact match).
     rocksdb::ConfigOptions config_options;
     config_options.ignore_unknown_options = true;
-    config_options.ignore_unsupported_options = true;
-    config_options.sanity_level =
-        rocksdb::ConfigOptions::SanityLevel::kSanityLevelLooselyCompatible;
-    config_options.env = rocksdb::Env::Default();
     auto s =
         rocksdb::CheckOptionsCompatibility(config_options, rdb_path, _db_opts, column_families);
     if (!s.ok() && !s.IsNotFound() && !has_incompatible_db_options) {
