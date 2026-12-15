@@ -1677,10 +1677,12 @@ dsn::error_code pegasus_server_impl::start(int argc, char **argv)
 
     std::vector<rocksdb::ColumnFamilyDescriptor> column_families(
         {{DATA_COLUMN_FAMILY_NAME, _table_data_cf_opts}, {META_COLUMN_FAMILY_NAME, _meta_cf_opts}});
-    // RocksDB 7+ takes a ConfigOptions instead of (Env*, bool). Pass only ignore_unknown_options so
-    // the check stays as strict as before.
+    // RocksDB 7+ takes a ConfigOptions instead of (Env*, bool). The exact-match comparison of
+    // 8.5.3 crashes on our option set, so ask for loosely compatible instead.
     rocksdb::ConfigOptions config_options;
     config_options.ignore_unknown_options = true;
+    config_options.sanity_level =
+        rocksdb::ConfigOptions::SanityLevel::kSanityLevelLooselyCompatible;
     auto s =
         rocksdb::CheckOptionsCompatibility(config_options, rdb_path, _db_opts, column_families);
     if (!s.ok() && !s.IsNotFound() && !has_incompatible_db_options) {
