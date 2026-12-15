@@ -1635,9 +1635,8 @@ dsn::error_code pegasus_server_impl::start(int argc, char **argv)
         rocksdb::DBOptions loaded_db_opt;
         std::vector<rocksdb::ColumnFamilyDescriptor> loaded_cf_descs;
         rocksdb::ColumnFamilyOptions loaded_data_cf_opts;
-        // Set `ignore_unknown_options` true for forward compatibility.
-        // From RocksDB 7 on, LoadLatestOptions() takes a ConfigOptions instead of an Env plus a
-        // trailing bool; everything else keeps its default (env = Env::Default()).
+        // Set `ignore_unknown_options` true for forward compatibility. RocksDB 7+ takes a
+        // ConfigOptions instead of (Env*, bool); the rest keeps its default.
         rocksdb::ConfigOptions config_options;
         config_options.ignore_unknown_options = true;
         auto status =
@@ -1679,9 +1678,8 @@ dsn::error_code pegasus_server_impl::start(int argc, char **argv)
 
     std::vector<rocksdb::ColumnFamilyDescriptor> column_families(
         {{DATA_COLUMN_FAMILY_NAME, _table_data_cf_opts}, {META_COLUMN_FAMILY_NAME, _meta_cf_opts}});
-    // From RocksDB 7 on, CheckOptionsCompatibility() takes a ConfigOptions instead of an Env plus a
-    // trailing bool. Only `ignore_unknown_options` is carried over from the old call so that the
-    // check keeps the same strictness as before (sanity level stays at its default, exact match).
+    // RocksDB 7+ takes a ConfigOptions instead of (Env*, bool). Pass only ignore_unknown_options so
+    // the check stays as strict as before.
     rocksdb::ConfigOptions config_options;
     config_options.ignore_unknown_options = true;
     auto s =
@@ -2202,13 +2200,8 @@ private:
         return ::dsn::ERR_FILE_OPERATION_FAILED;
     }
 
-    // LOCK is an empty (0-byte) sentinel: RocksDB takes an advisory POSIX lock on its inode and
-    // creates it only for read-write opens (db_impl_open.cc: `if (!read_only) LockFile`). A
-    // directory produced by CreateCheckpoint() has no LOCK, and our own open of the copy is
-    // read-only as well, so the normal path filters nothing; keep the guard for checkpoints left
-    // by older builds (which opened the copy read-write) and to stop a future read-write open from
-    // making learners fail with ERR_HANDLE_EOF while copying this empty file. LOG is plain text,
-    // safe to copy, and kept so the source-side log remains available for debugging.
+    // LOCK is an empty advisory-lock file that only read-write opens create; copying it from an
+    // old checkpoint makes learners fail with ERR_HANDLE_EOF. LOG stays for debugging.
     state.files.erase(std::remove_if(state.files.begin(),
                                      state.files.end(),
                                      [](const std::string &f) {

@@ -403,14 +403,10 @@ ExternalProject_Add(jemalloc
 
 option(ROCKSDB_PORTABLE "build a portable binary" OFF)
 
-# Upgrade to facebook/rocksdb v8.5.3 so that the 2.5 branch shares the same RocksDB
-# generation as master.
+# Upgrade to facebook/rocksdb v8.5.3, the same generation as master.
 #
-# The tag-11 patch is the compatibility half of the internal MR "fix(rocksdb): 8.5.3 与 2.4.x
-# 双向兼容": RocksDB v8.5.3 writes kMinLogNumberToKeep at tag 10, while the 2.4.x Pegasus fork
-# reserves tag 10 for its own kLastFlushSeqDecree and keeps min-log-number at tag 11. Emitting
-# tag 11 (and tolerating both when reading) keeps a MANIFEST produced here readable by 2.4.x.
-# See thirdparty/patches/rocksdb-853-tag11-minlog.patch.
+# The tag-11 patch keeps the MANIFEST min-log-number field readable for the 2.4.x fork; see the
+# patch header for details.
 ExternalProject_Add(rocksdb
         URL ${OSS_URL_PREFIX}/rocksdb-v8.5.3.tar.gz
         https://github.com/facebook/rocksdb/archive/refs/tags/v8.5.3.tar.gz

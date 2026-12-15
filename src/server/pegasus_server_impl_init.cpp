@@ -122,13 +122,8 @@ DSN_DEFINE_int32(pegasus.server,
 DSN_DEFINE_validator(rocksdb_format_version,
                      [](int32_t value) -> bool { return value == 2 || value == 5; });
 
-// RocksDB v8.5.3 changes the default checksum type of newly created SST files from kCRC32c to
-// kXXH3 (introduced in v6.27). Older releases (e.g. v6.6.4, which the 2.4.x line and previous
-// 2.5 releases use) only understand kNoChecksum/kCRC32c/kxxHash/kxxHash64, so they fail to read
-// SST files written with kXXH3:
-//   "Corruption: unknown checksum type 4 in <file>.sst"
-// It also means a database written by v8.5.3 cannot be opened by those releases any more, i.e. a
-// downgrade/rollback is impossible. Default to crc32c to keep that ability.
+// RocksDB 8.5.3 defaults new SST files to kXXH3, which releases before 6.27 (e.g. 6.6.4) cannot
+// read ("Corruption: unknown checksum type 4"). Default to crc32c to keep downgrade ability.
 DSN_DEFINE_string(pegasus.server,
                   rocksdb_table_checksum,
                   "crc32c",
