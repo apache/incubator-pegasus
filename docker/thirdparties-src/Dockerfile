@@ -32,7 +32,7 @@ ARG HADOOP_BIN_PATH=hadoop-bin
 RUN cd incubator-pegasus/thirdparty \
     && ../admin_tools/download_hadoop.sh ${HADOOP_BIN_PATH} \
     && rm -rf ${HADOOP_BIN_PATH}/share/doc \
-    && export HADOOP_HOME="$(pwd)/${HADOOP_BIN_PATH}" \
+    && export HADOOP_HOME="${PWD}/${HADOOP_BIN_PATH}" \
     && mkdir -p build \
     && cmake -DCMAKE_BUILD_TYPE=Release -DROCKSDB_PORTABLE=${ROCKSDB_PORTABLE} -B build/ . \
     && cmake --build build/ -j $(($(nproc)/2+1))
