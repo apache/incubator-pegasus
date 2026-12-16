@@ -1,0 +1,53 @@
+--- a/db/version_edit.cc
++++ b/db/version_edit.cc
+@@ -116,7 +116,9 @@
+     PutVarint32Varint32(dst, kMaxColumnFamily, max_column_family_);
+   }
+   if (has_min_log_number_to_keep_) {
+-    PutVarint32Varint64(dst, kMinLogNumberToKeep, min_log_number_to_keep_);
++    // Pegasus dialect: the 2.4.x fork reserves tag 10 for its own kLastFlushSeqDecree
++    // (it reads TWO varint64 there) and moved kMinLogNumberToKeep to 11. Always emit 11.
++    PutVarint32Varint64(dst, 11, min_log_number_to_keep_);
+   }
+   if (has_last_sequence_) {
+     PutVarint32Varint64(dst, kLastSequence, last_sequence_);
+@@ -549,11 +551,37 @@
+         }
+         break;
+ 
+-      case kMinLogNumberToKeep:
++      case 10:  // Pegasus fork: kLastFlushSeqDecree (seq + decree, both discarded)
++        {
++          uint64_t last_flush_sequence;
++          uint64_t last_flush_decree;
++          if (!GetVarint64(&input, &last_flush_sequence) ||
++              !GetVarint64(&input, &last_flush_decree)) {
++            msg = "last flush sequence and decree";
++          }
++        }
++        break;
++      case 11:  // Pegasus dialect: kMinLogNumberToKeep in the 2.4.x fork
+         if (GetVarint64(&input, &min_log_number_to_keep_)) {
+           has_min_log_number_to_keep_ = true;
+         } else {
+-          msg = "min log number to kee";
++          msg = "min log number to keep (tag 11)";
++        }
++        break;
++      case 204:  // Pegasus fork: kPegasusDataVersion (legacy, read and discard)
++        {
++          uint32_t pegasus_data_version;
++          if (!GetVarint32(&input, &pegasus_data_version)) {
++            msg = "Pegasus data version";
++          }
++        }
++        break;
++      case 205:  // Pegasus fork: kLastManualCompactFinishTime (legacy, read and discard)
++        {
++          uint64_t last_manual_compact_finish_time;
++          if (!GetVarint64(&input, &last_manual_compact_finish_time)) {
++            msg = "last manual compact finish time";
++          }
+         }
+         break;
+ 

@@ -122,6 +122,21 @@ DSN_DEFINE_int32(pegasus.server,
 DSN_DEFINE_validator(rocksdb_format_version,
                      [](int32_t value) -> bool { return value == 2 || value == 5; });
 
+// RocksDB 8.5.3 defaults new SST files to kXXH3, which releases before 6.27 (e.g. 6.6.4) cannot
+// read ("Corruption: unknown checksum type 4"). Default to crc32c to keep downgrade ability.
+DSN_DEFINE_string(pegasus.server,
+                  rocksdb_table_checksum,
+                  "crc32c",
+                  "checksum type of blocks in newly created SST files, available options: "
+                  "'none', 'crc32c', 'xxhash', 'xxhash64', 'xxh3'. Default 'crc32c' keeps the SST "
+                  "files readable by old RocksDB releases (e.g. v6.6.4), which is required by "
+                  "downgrade/rollback; 'xxh3' is the RocksDB v8.x default but loses that ability");
+DSN_DEFINE_validator(rocksdb_table_checksum, [](const char *value) -> bool {
+    return dsn::utils::equals(value, "none") || dsn::utils::equals(value, "crc32c") ||
+           dsn::utils::equals(value, "xxhash") || dsn::utils::equals(value, "xxhash64") ||
+           dsn::utils::equals(value, "xxh3");
+});
+
 DSN_DEFINE_bool(pegasus.server,
                 rocksdb_limiter_enable_auto_tune,
                 false,
@@ -393,6 +408,14 @@ static const std::unordered_map<std::string, rocksdb::BlockBasedTableOptions::In
         {"binary_search_with_first_key",
          rocksdb::BlockBasedTableOptions::IndexType::kBinarySearchWithFirstKey}};
 
+// Map from the value of flag `rocksdb_table_checksum` to rocksdb::ChecksumType.
+static const std::unordered_map<std::string, rocksdb::ChecksumType> TABLE_CHECKSUM_STRING_MAP = {
+    {"none", rocksdb::kNoChecksum},
+    {"crc32c", rocksdb::kCRC32c},
+    {"xxhash", rocksdb::kxxHash},
+    {"xxhash64", rocksdb::kxxHash64},
+    {"xxh3", rocksdb::kXXH3}};
+
 pegasus_server_impl::pegasus_server_impl(dsn::replication::replica *r)
     : pegasus_read_service(r),
       _db(nullptr),
@@ -542,6 +565,22 @@ pegasus_server_impl::pegasus_server_impl(dsn::replication::replica *r)
           "hash_search, two_level_index_search or binary_search_with_first_key.");
     _tbl_opts.index_type = index_type_item->second;
     LOG_INFO_PREFIX("rocksdb_index_type = {}", FLAGS_rocksdb_index_type);
+
+    // See the comment of FLAGS_rocksdb_table_checksum: the default 'crc32c' is not the RocksDB
+    // v8.x default, but it keeps the SST files readable by old releases (downgrade ability).
+    auto checksum_item = TABLE_CHECKSUM_STRING_MAP.find(FLAGS_rocksdb_table_checksum);
+    CHECK(checksum_item != TABLE_CHECKSUM_STRING_MAP.end(),
+          "[pegasus.server]rocksdb_table_checksum should be one among none, crc32c, xxhash, "
+          "xxhash64 or xxh3.");
+    _tbl_opts.checksum = checksum_item->second;
+    LOG_INFO_PREFIX("rocksdb_table_checksum = {}", FLAGS_rocksdb_table_checksum);
+    if (_tbl_opts.checksum != rocksdb::kCRC32c) {
+        LOG_WARNING_PREFIX(
+            "rocksdb_table_checksum={} writes SST files that RocksDB < 6.27 (e.g. v6.6.4) cannot "
+            "read, so a downgrade to those releases will fail once new SST files are produced; "
+            "use rocksdb_table_checksum=crc32c to keep downgrade ability",
+            FLAGS_rocksdb_table_checksum);
+    }
 
     _tbl_opts.partition_filters = FLAGS_rocksdb_partition_filters;
     // TODO(yingchun): clean up these useless log ?

@@ -26,8 +26,8 @@
 
 #include "utils/command_manager.h"
 
+#include <algorithm> // IWYU pragma: keep
 #include <stdlib.h>
-#include <algorithm>
 #include <chrono>
 #include <limits>
 #include <sstream> // IWYU pragma: keep

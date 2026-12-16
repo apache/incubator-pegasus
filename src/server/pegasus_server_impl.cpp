@@ -22,10 +22,9 @@
 #include <fmt/core.h>
 #include <inttypes.h>
 #include <limits.h>
-#include <rocksdb/cache.h>
+#include <rocksdb/advanced_cache.h>
 #include <rocksdb/convenience.h>
 #include <rocksdb/db.h>
-#include <rocksdb/env.h>
 #include <rocksdb/iterator.h>
 #include <rocksdb/rate_limiter.h>
 #include <rocksdb/statistics.h>
@@ -1635,12 +1634,12 @@ dsn::error_code pegasus_server_impl::start(int argc, char **argv)
         rocksdb::DBOptions loaded_db_opt;
         std::vector<rocksdb::ColumnFamilyDescriptor> loaded_cf_descs;
         rocksdb::ColumnFamilyOptions loaded_data_cf_opts;
-        // Set `ignore_unknown_options` true for forward compatibility.
-        auto status = rocksdb::LoadLatestOptions(rdb_path,
-                                                 rocksdb::Env::Default(),
-                                                 &loaded_db_opt,
-                                                 &loaded_cf_descs,
-                                                 /*ignore_unknown_options=*/true);
+        // Set `ignore_unknown_options` true for forward compatibility. RocksDB 7+ takes a
+        // ConfigOptions instead of (Env*, bool); the rest keeps its default.
+        rocksdb::ConfigOptions config_options;
+        config_options.ignore_unknown_options = true;
+        auto status =
+            rocksdb::LoadLatestOptions(config_options, rdb_path, &loaded_db_opt, &loaded_cf_descs);
         if (!status.ok()) {
             // Here we ignore an invalid argument error related to `pegasus_data_version` and
             // `pegasus_data` options, which were used in old version rocksdbs (before 2.1.0).
@@ -1678,11 +1677,14 @@ dsn::error_code pegasus_server_impl::start(int argc, char **argv)
 
     std::vector<rocksdb::ColumnFamilyDescriptor> column_families(
         {{DATA_COLUMN_FAMILY_NAME, _table_data_cf_opts}, {META_COLUMN_FAMILY_NAME, _meta_cf_opts}});
-    auto s = rocksdb::CheckOptionsCompatibility(rdb_path,
-                                                rocksdb::Env::Default(),
-                                                _db_opts,
-                                                column_families,
-                                                /*ignore_unknown_options=*/true);
+    // RocksDB 7+ takes a ConfigOptions instead of (Env*, bool). The exact-match comparison of
+    // 8.5.3 crashes on our option set, so ask for loosely compatible instead.
+    rocksdb::ConfigOptions config_options;
+    config_options.ignore_unknown_options = true;
+    config_options.sanity_level =
+        rocksdb::ConfigOptions::SanityLevel::kSanityLevelLooselyCompatible;
+    auto s =
+        rocksdb::CheckOptionsCompatibility(config_options, rdb_path, _db_opts, column_families);
     if (!s.ok() && !s.IsNotFound() && !has_incompatible_db_options) {
         LOG_ERROR_PREFIX("rocksdb::CheckOptionsCompatibility failed, error = {}", s.ToString());
         return dsn::ERR_LOCAL_APP_FAILURE;
@@ -2198,6 +2200,18 @@ private:
         LOG_ERROR_PREFIX("list files in checkpoint dir {} failed", chkpt_dir);
         return ::dsn::ERR_FILE_OPERATION_FAILED;
     }
+
+    // LOCK is an empty advisory-lock file that only read-write opens create; copying it from an
+    // old checkpoint makes learners fail with ERR_HANDLE_EOF. LOG stays for debugging.
+    state.files.erase(std::remove_if(state.files.begin(),
+                                     state.files.end(),
+                                     [](const std::string &f) {
+                                         auto pos = f.find_last_of('/');
+                                         const std::string name =
+                                             pos == std::string::npos ? f : f.substr(pos + 1);
+                                         return name == "LOCK";
+                                     }),
+                      state.files.end());
 
     state.from_decree_excluded = 0;
     state.to_decree_included = ci;

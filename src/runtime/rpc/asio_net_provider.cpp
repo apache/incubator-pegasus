@@ -27,11 +27,11 @@
 #include "asio_net_provider.h"
 
 #include <boost/asio.hpp> // IWYU pragma: keep
+#include <algorithm>      // IWYU pragma: keep
 #include <boost/system/error_code.hpp>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include <algorithm>
 #include <cstddef>
 #include <limits>
 #include <memory>
