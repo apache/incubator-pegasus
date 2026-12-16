@@ -3,11 +3,14 @@
 ## 2.5.1
 
 ### Behavior changes
+* Upgrade RocksDB from 6.6.4 to 8.5.3 and require C++17 instead of C++14 to build Pegasus. [#2442](https://github.com/apache/incubator-pegasus/pull/2442)
+* Use a Pegasus-specific RocksDB MANIFEST encoding: write the minimum log number to keep at tag 11, and recognize the legacy Pegasus tags for the last flush sequence/decree, data version and manual compaction time. This follows the Pegasus 2.4.x fork's tag assignments rather than the unmodified RocksDB format. [#2442](https://github.com/apache/incubator-pegasus/pull/2442)
 * Change the default value of `--checkpoint` (`-p`) in admin-cli's `duplication add` command to `false`. Checkpoint synchronization must now be enabled explicitly when creating a duplication. [#2424](https://github.com/apache/incubator-pegasus/pull/2424)
 * Append the branch name to Docker build environment image tags, such as `apache/pegasus:build-env-ubuntu2204-v2.5`, so each release branch can use its own build environment. [#1764](https://github.com/apache/incubator-pegasus/pull/1764)
 * Log shared log garbage collection decisions at `INFO` instead of `DEBUG` to make retained and deleted log files easier to diagnose. [#1992](https://github.com/apache/incubator-pegasus/pull/1992)
 
 ### New Features
+* Add `[pegasus.server] rocksdb_table_checksum` to configure the checksum of blocks in newly created SST files. The default is `crc32c`, preserving checksum compatibility with older RocksDB releases such as 6.6.4; selecting `xxh3`, the RocksDB 8.x default, creates SST files that RocksDB versions before 6.27 cannot read. [#2442](https://github.com/apache/incubator-pegasus/pull/2442)
 * Add JuiceFS as a block storage backend through the Hadoop client, accepting provider URLs in the form `jfs://volume@cluster_name`. Build and package the JuiceFS Hadoop client JAR for deployments that use this backend. [#2438](https://github.com/apache/incubator-pegasus/pull/2438)
 * Add `[security] zookeeper_sasl_service_fqdn` to explicitly set the ZooKeeper SASL service host for Kerberos authentication with reverse DNS disabled (`rdns = false`). [#1867](https://github.com/apache/incubator-pegasus/pull/1867)
 * Add `[replication] dup_load_plog_task` to configure the task used to load private logs for duplication, allowing its scheduling priority to be adjusted for low-latency duplication. The default remains `LPC_REPLICATION_LONG_LOW`. [#2429](https://github.com/apache/incubator-pegasus/pull/2429)
@@ -18,6 +21,8 @@
 * Reduce Bulk Load partition ingestion latency by shortening ingestion status polling and retry intervals to 150 milliseconds. [#2423](https://github.com/apache/incubator-pegasus/pull/2423)
 
 ### Bug fixes
+* Exclude the empty `LOCK` file from checkpoints sent to learners, preventing learning failures with `ERR_HANDLE_EOF` when an older checkpoint contains this file. [#2442](https://github.com/apache/incubator-pegasus/pull/2442)
+* Fix RocksDB builds with `ROCKSDB_PORTABLE=OFF` by recognizing CMake boolean values rather than treating `OFF` as a CPU architecture. [#2442](https://github.com/apache/incubator-pegasus/pull/2442)
 * Fix races between duplication and private log garbage collection: prevent log files from being removed while duplication checks them, and avoid reopening files that are already eligible for garbage collection. [#2394](https://github.com/apache/incubator-pegasus/pull/2394), [#2434](https://github.com/apache/incubator-pegasus/pull/2434)
 * Persist the table's duplication status in `.app-info` so that restarting source replica servers does not lose the status and garbage-collect private logs still needed by duplication. [#2426](https://github.com/apache/incubator-pegasus/pull/2426)
 * Fix a potential crash when duplication synchronization accesses a duplication manager that is being destroyed during replica shutdown, by keeping shared ownership while it is in use. [#2425](https://github.com/apache/incubator-pegasus/pull/2425)
