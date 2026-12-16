@@ -20,8 +20,8 @@
 // IWYU pragma: no_include <gtest/gtest-message.h>
 // IWYU pragma: no_include <gtest/gtest-test-part.h>
 #include <gtest/gtest.h>
-#include <algorithm>
-#include <fstream> // IWYU pragma: keep
+#include <algorithm> // IWYU pragma: keep
+#include <fstream>   // IWYU pragma: keep
 #include <memory>
 #include <vector>
 

@@ -54,6 +54,7 @@ message(STATUS "Setting up third-parties...")
 
 file(MAKE_DIRECTORY ${TP_OUTPUT}/include)
 file(MAKE_DIRECTORY ${TP_OUTPUT}/lib)
+file(MAKE_DIRECTORY ${TP_OUTPUT}/hadoop)
 
 ExternalProject_Add(boost
         URL ${OSS_URL_PREFIX}/boost_1_69_0.tar.bz2
@@ -64,6 +65,15 @@ ExternalProject_Add(boost
         INSTALL_COMMAND cp -R include/boost ${TP_OUTPUT}/include && cp -R lib ${TP_OUTPUT}/
         BUILD_IN_SOURCE 1
         )
+
+# JuiceFS Hadoop JAR -> output/hadoop/juicefs-hadoop-1.3.1.jar (match pack_server.sh)
+set(JUICEFS_JAR "output/hadoop/juicefs-hadoop-1.3.1.jar")
+set(JUICEFS_DL "${TP_DIR}/build/Download/juicefs-hadoop/juicefs-hadoop-1.3.1.jar")
+ExternalProject_Add(juicefs-hadoop
+    DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E make_directory ${TP_DIR}/build/Download/juicefs-hadoop
+        COMMAND curl -L -o "${JUICEFS_DL}" "https://github.com/juicedata/juicefs/releases/download/v1.3.1/juicefs-hadoop-1.3.1.jar"
+    CONFIGURE_COMMAND "" BUILD_COMMAND ""
+    INSTALL_COMMAND ${CMAKE_COMMAND} -E copy "${JUICEFS_DL}" "${TP_DIR}/${JUICEFS_JAR}")
 
 # header-only
 file(MAKE_DIRECTORY ${TP_OUTPUT}/include/concurrentqueue)
@@ -393,13 +403,19 @@ ExternalProject_Add(jemalloc
 
 option(ROCKSDB_PORTABLE "build a portable binary" OFF)
 
-# The patch name '0879c240' means the patch of rocksdb:
-# https://github.com/facebook/rocksdb/commit/0879c240404b00142ba4718f36cd3f2bd537192d
+# Upgrade to facebook/rocksdb v8.5.3, the same generation as master.
+#
+# The tag-11 patch keeps the MANIFEST min-log-number field readable for the 2.4.x fork; see the
+# patch header for details.
 ExternalProject_Add(rocksdb
-        URL ${OSS_URL_PREFIX}/rocksdb-6.6.4.tar.gz
-        https://github.com/facebook/rocksdb/archive/refs/tags/v6.6.4.tar.gz
-        URL_MD5 7f7fcca3e96b7d83ef332804c90070c8
-        PATCH_COMMAND patch -p1 < ${TP_DIR}/rocksdb_fix_atomic_flush_0879c240.patch
+        URL ${OSS_URL_PREFIX}/rocksdb-v8.5.3.tar.gz
+        https://github.com/facebook/rocksdb/archive/refs/tags/v8.5.3.tar.gz
+        URL_MD5 f03eac50ec958a21a7cb56183afb8fe4
+        # Upstream #11724: accept the well-known CMake boolean representations for PORTABLE.
+        # Without it `-DPORTABLE=OFF` (rocKSDB_PORTABLE's default on this branch) is taken as a
+        # CPU type and ends up as `-march=OFF`.
+        PATCH_COMMAND patch -p1 -f < ${TP_DIR}/fix_rocksdb-cmake-PORTABLE-option.patch
+        COMMAND patch -p1 -f < ${TP_DIR}/patches/rocksdb-853-tag11-minlog.patch
         DEPENDS jemalloc
         CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=${TP_OUTPUT}
         -DFAIL_ON_WARNINGS=OFF
@@ -418,6 +434,8 @@ ExternalProject_Add(rocksdb
         -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
         -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
         -DPORTABLE=${ROCKSDB_PORTABLE}
+        DOWNLOAD_EXTRACT_TIMESTAMP true
+        DOWNLOAD_NO_PROGRESS true
         )
 
 ExternalProject_Add(http-parser
