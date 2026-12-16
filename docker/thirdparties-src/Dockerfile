@@ -26,7 +26,13 @@ ARG GITHUB_REPOSITORY_URL=https://github.com/apache/incubator-pegasus.git
 RUN git clone --depth=1 --branch=${GITHUB_BRANCH} ${GITHUB_REPOSITORY_URL}
 
 ARG ROCKSDB_PORTABLE=native
+ARG HADOOP_BIN_PATH=hadoop-bin
+# The RocksDB HDFS plugin needs hdfs.h from ${HADOOP_HOME}/include, so the
+# Hadoop binary package must be in place before configuring the build.
 RUN cd incubator-pegasus/thirdparty \
+    && ../admin_tools/download_hadoop.sh ${HADOOP_BIN_PATH} \
+    && rm -rf ${HADOOP_BIN_PATH}/share/doc \
+    && export HADOOP_HOME="$(pwd)/${HADOOP_BIN_PATH}" \
     && mkdir -p build \
     && cmake -DCMAKE_BUILD_TYPE=Release -DROCKSDB_PORTABLE=${ROCKSDB_PORTABLE} -B build/ . \
     && cmake --build build/ -j $(($(nproc)/2+1))
