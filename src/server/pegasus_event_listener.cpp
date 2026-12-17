@@ -22,7 +22,9 @@
 #include <rocksdb/compaction_job_stats.h>
 #include <rocksdb/table_properties.h>
 #include <rocksdb/types.h>
+#include <stdint.h>
 #include <string_view>
+#include <vector>
 
 #include "utils/autoref_ptr.h"
 #include "utils/fmt_logging.h"
