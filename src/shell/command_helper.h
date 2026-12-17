@@ -1753,35 +1753,35 @@ create_partition_aggregate_stats_calcs(const int32_t table_id,
 inline bool
 update_app_pegasus_perf_counter(row_data &row, const std::string &counter_name, double value)
 {
-    if (counter_name == "get_qps")
+    if (counter_name == "get_qps") {
         row.get_qps += value;
-    else if (counter_name == "multi_get_qps")
+    } else if (counter_name == "multi_get_qps") {
         row.multi_get_qps += value;
-    else if (counter_name == "batch_get_qps")
+    } else if (counter_name == "batch_get_qps") {
         row.batch_get_qps += value;
-    else if (counter_name == "put_qps")
+    } else if (counter_name == "put_qps") {
         row.put_qps += value;
-    else if (counter_name == "multi_put_qps")
+    } else if (counter_name == "multi_put_qps") {
         row.multi_put_qps += value;
-    else if (counter_name == "remove_qps")
+    } else if (counter_name == "remove_qps") {
         row.remove_qps += value;
-    else if (counter_name == "multi_remove_qps")
+    } else if (counter_name == "multi_remove_qps") {
         row.multi_remove_qps += value;
-    else if (counter_name == "incr_qps")
+    } else if (counter_name == "incr_qps") {
         row.incr_qps += value;
-    else if (counter_name == "check_and_set_qps")
+    } else if (counter_name == "check_and_set_qps") {
         row.check_and_set_qps += value;
-    else if (counter_name == "check_and_mutate_qps")
+    } else if (counter_name == "check_and_mutate_qps") {
         row.check_and_mutate_qps += value;
-    else if (counter_name == "scan_qps")
+    } else if (counter_name == "scan_qps") {
         row.scan_qps += value;
-    else if (counter_name == "duplicate_qps")
+    } else if (counter_name == "duplicate_qps") {
         row.duplicate_qps += value;
-    else if (counter_name == "dup_shipped_ops")
+    } else if (counter_name == "dup_shipped_ops") {
         row.dup_shipped_ops += value;
-    else if (counter_name == "dup_failed_shipping_ops")
+    } else if (counter_name == "dup_failed_shipping_ops") {
         row.dup_failed_shipping_ops += value;
-    else if (counter_name == "dup_recent_mutation_loss_count") {
+    } else if (counter_name == "dup_recent_mutation_loss_count") {
         row.dup_recent_mutation_loss_count += value;
     } else if (counter_name == "recent.read.cu") {
         row.recent_read_cu += value;
