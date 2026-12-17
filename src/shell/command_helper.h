@@ -1781,9 +1781,9 @@ update_app_pegasus_perf_counter(row_data &row, const std::string &counter_name, 
         row.dup_shipped_ops += value;
     else if (counter_name == "dup_failed_shipping_ops")
         row.dup_failed_shipping_ops += value;
-    else if (counter_name == "dup_recent_mutation_loss_count")
+    else if (counter_name == "dup_recent_mutation_loss_count") {
         row.dup_recent_mutation_loss_count += value;
-    else if (counter_name == "recent.read.cu") {
+    } else if (counter_name == "recent.read.cu") {
         row.recent_read_cu += value;
     } else if (counter_name == "recent.write.cu") {
         row.recent_write_cu += value;
