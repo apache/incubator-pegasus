@@ -18,7 +18,9 @@
  */
 
 #include <fmt/core.h>
+#include <rocksdb/advanced_options.h>
 #include <rocksdb/cache.h>
+#include <rocksdb/compression_type.h>
 #include <rocksdb/filter_policy.h>
 #include <rocksdb/options.h>
 #include <rocksdb/rate_limiter.h>

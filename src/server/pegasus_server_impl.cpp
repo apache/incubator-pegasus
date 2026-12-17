@@ -21,6 +21,7 @@
 
 #include <fmt/core.h>
 #include <rocksdb/advanced_cache.h>
+#include <rocksdb/advanced_options.h>
 #include <rocksdb/convenience.h>
 #include <rocksdb/db.h>
 #include <rocksdb/iterator.h>
@@ -60,8 +61,8 @@
 #include "hotkey_collector.h"
 #include "pegasus_rpc_types.h"
 #include "pegasus_server_write.h"
-#include "replica_admin_types.h"
 #include "replica/idempotent_writer.h"
+#include "replica_admin_types.h"
 #include "rpc/rpc_message.h"
 #include "rrdb/rrdb.code.definition.h"
 #include "rrdb/rrdb_types.h"
