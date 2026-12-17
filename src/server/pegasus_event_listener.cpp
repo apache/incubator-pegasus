@@ -22,7 +22,7 @@
 #include <rocksdb/compaction_job_stats.h>
 #include <rocksdb/table_properties.h>
 #include <rocksdb/types.h>
-#include <stdint.h>
+#include <cstdint>
 #include <string_view>
 #include <vector>
 
