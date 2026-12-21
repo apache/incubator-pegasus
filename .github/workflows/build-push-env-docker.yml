@@ -64,7 +64,9 @@ jobs:
         # docker/build-push-action@v7.4.0
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
-          platforms: linux/amd64,linux/arm64
+          # centos:7.5.1804 has no arm64 manifest and its SCL repos have no
+          # aarch64 packages, so only build the amd64 image for centos7.
+          platforms: ${{ matrix.dockertag == 'centos7' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
           context: .
           file: ./docker/pegasus-build-env/${{ matrix.dockertag }}/Dockerfile
           push: true
