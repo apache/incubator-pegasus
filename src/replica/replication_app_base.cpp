@@ -25,20 +25,20 @@
  */
 
 #include <alloca.h>
+#include <cerrno>
 #include <fcntl.h>
 #include <rocksdb/status.h>
+#include <unistd.h>
 #include <algorithm>
+#include <cstring>
 #include <fstream>
 #include <memory>
 #include <utility>
 #include <vector>
 
-#include "aio/aio_task.h"
-#include "aio/file_io.h"
 #include "common/bulk_load_common.h"
 #include "common/duplication_common.h"
 #include "common/replica_envs.h"
-#include "common/replication.codes.h"
 #include "common/replication_enums.h"
 #include "consensus_types.h"
 #include "dsn.layer2_types.h"
@@ -50,7 +50,6 @@
 #include "runtime/rpc/serialization.h"
 #include "runtime/task/task_code.h"
 #include "runtime/task/task_spec.h"
-#include "runtime/task/task_tracker.h"
 #include "utils/binary_reader.h"
 #include "utils/binary_writer.h"
 #include "utils/blob.h"
@@ -62,55 +61,50 @@
 #include "utils/latency_tracer.h"
 #include "utils/ports.h"
 #include "utils/string_view.h"
-#include "utils/threadpool_code.h"
 #include "utils/utils.h"
 
 namespace dsn {
-class disk_file;
-
 namespace replication {
 
 const std::string replica_init_info::kInitInfo = ".init-info";
 
-DEFINE_TASK_CODE_AIO(LPC_AIO_INFO_WRITE, TASK_PRIORITY_COMMON, THREAD_POOL_DEFAULT)
-
 namespace {
+// Write synchronously in the current thread to avoid blocking a task-worker thread on an AIO
+// task that itself has to be executed by the same thread pool.
 error_code write_blob_to_file(const std::string &file, const blob &data)
 {
     std::string tmp_file = file + ".tmp";
-    disk_file *hfile = file::open(tmp_file.c_str(), O_WRONLY | O_CREAT | O_BINARY | O_TRUNC, 0666);
-    LOG_AND_RETURN_NOT_TRUE(
-        ERROR, hfile, ERR_FILE_OPERATION_FAILED, "open file {} failed", tmp_file);
     auto cleanup = defer([tmp_file]() { utils::filesystem::remove_path(tmp_file); });
 
-    error_code err;
-    size_t sz = 0;
-    task_tracker tracker;
-    aio_task_ptr tsk = file::write(hfile,
-                                   data.data(),
-                                   data.length(),
-                                   0,
-                                   LPC_AIO_INFO_WRITE,
-                                   &tracker,
-                                   [&err, &sz](error_code e, size_t s) {
-                                       err = e;
-                                       sz = s;
-                                   },
-                                   0);
-    CHECK_NOTNULL(tsk, "create file::write task failed");
-    tracker.wait_outstanding_tasks();
-    file::flush(hfile);
-    file::close(hfile);
-    LOG_AND_RETURN_NOT_OK(ERROR, err, "write file {} failed", tmp_file);
-    CHECK_EQ(data.length(), sz);
-    // TODO(yingchun): need fsync too？
-    LOG_AND_RETURN_NOT_TRUE(ERROR,
-                            utils::filesystem::rename_path(tmp_file, file),
-                            ERR_FILE_OPERATION_FAILED,
-                            "move file from {} to {} failed",
-                            tmp_file,
-                            file);
+    int fd = ::open(tmp_file.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, 0666);
+    if (fd < 0) {
+        LOG_ERROR("open file {} failed: {}", tmp_file, strerror(errno));
+        return ERR_FILE_OPERATION_FAILED;
+    }
+    auto close_fd = defer([fd]() { ::close(fd); });
 
+    const char *p = data.data();
+    size_t remaining = data.length();
+    while (remaining > 0) {
+        ssize_t n = ::write(fd, p, remaining);
+        if (n < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            LOG_ERROR("write file {} failed: {}", tmp_file, strerror(errno));
+            return ERR_FILE_OPERATION_FAILED;
+        }
+        p += n;
+        remaining -= static_cast<size_t>(n);
+    }
+    if (::fsync(fd) != 0) {
+        LOG_ERROR("fsync file {} failed: {}", tmp_file, strerror(errno));
+        return ERR_FILE_OPERATION_FAILED;
+    }
+    if (!utils::filesystem::rename_path(tmp_file, file)) {
+        LOG_ERROR("move file from {} to {} failed", tmp_file, file);
+        return ERR_FILE_OPERATION_FAILED;
+    }
     return ERR_OK;
 }
 } // namespace
