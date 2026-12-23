@@ -25,12 +25,11 @@
  */
 
 #include <alloca.h>
-#include <cerrno>
 #include <fcntl.h>
 #include <rocksdb/status.h>
 #include <unistd.h>
 #include <algorithm>
-#include <cstring>
+#include <cerrno>
 #include <fstream>
 #include <memory>
 #include <utility>
@@ -39,6 +38,7 @@
 #include "common/bulk_load_common.h"
 #include "common/duplication_common.h"
 #include "common/replica_envs.h"
+#include "common/replication.codes.h"
 #include "common/replication_enums.h"
 #include "consensus_types.h"
 #include "dsn.layer2_types.h"
