@@ -38,6 +38,7 @@
 #include "rpc/rpc_address.h"
 #include "rpc/rpc_message.h"
 #include "runtime/api_task.h"
+#include "runtime/app_model.h"
 #include "runtime/test_utils.h"
 #include "task/async_calls.h"
 #include "task/task.h"
@@ -277,6 +278,7 @@ TEST(async_call_test, cancel_outstanding_tasks_multi_bucket)
         workers.reserve(kChildCount);
         for (int i = 0; i < kChildCount; ++i) {
             workers.emplace_back([&, i] {
+                EXPECT_TRUE(dsn_mimic_app("client", 1));
                 child_tasks[i] = tasking::enqueue(
                     LPC_TEST_CLIENTLET, &tracker, [] {}, 0, std::chrono::seconds(30));
             });
