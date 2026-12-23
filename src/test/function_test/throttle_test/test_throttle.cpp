@@ -129,6 +129,39 @@ struct throttle_test_recorder
     }
 };
 
+// Bound the key space so the load loop cannot grow the table without limit. Every
+// iteration writes data, and function_test/run.sh retries the whole binary on failure,
+// so reusing a bounded set of keys keeps onebox disk usage bounded as well.
+static constexpr uint32_t kHashKeyCount = 256;
+static constexpr uint32_t kSortKeyCount = 50;
+
+std::string generate_bounded_key(uint32_t str_len, uint32_t value)
+{
+    std::string key = std::to_string(value);
+    if (key.size() < str_len) {
+        key.insert(0, str_len - key.size(), '0');
+    }
+    return key.substr(0, str_len);
+}
+
+std::string generate_bounded_hotkey(bool is_hotkey, int probability, uint32_t str_len)
+{
+    if (is_hotkey && (dsn::rand::next_u32(100) < probability)) {
+        return "ThisisahotkeyThisisahotkey";
+    }
+    return generate_bounded_key(str_len, dsn::rand::next_u32(kHashKeyCount));
+}
+
+std::vector<std::string> generate_bounded_sortkeys(int count, uint32_t str_len)
+{
+    std::vector<std::string> sortkeys;
+    sortkeys.reserve(count);
+    for (int i = 0; i < count; ++i) {
+        sortkeys.emplace_back(generate_bounded_key(str_len, i));
+    }
+    return sortkeys;
+}
+
 // read/write throttle function test
 // the details of records are saved in
 // `./src/builder/test/function_test/throttle_test/throttle_test_result.txt`
@@ -184,13 +217,13 @@ public:
         std::atomic<int> last_error(PERR_OK);
 
         while (!result.is_time_up() && (last_error == PERR_OK || last_error == PERR_APP_BUSY)) {
-            auto h_key = generate_hotkey(test_plan.is_hotkey, 75, test_hashkey_len);
-            auto s_key = generate_random_string(test_sortkey_len);
+            auto h_key = generate_bounded_hotkey(test_plan.is_hotkey, 75, test_hashkey_len);
+            auto s_key = generate_bounded_key(test_sortkey_len, dsn::rand::next_u32(kSortKeyCount));
             auto value = generate_random_string(test_plan.random_value_size
                                                     ? dsn::rand::next_u32(test_plan.single_value_sz)
                                                     : test_plan.single_value_sz);
             auto sortkey_value_pairs = generate_sortkey_value_map(
-                generate_str_vector_by_random(test_sortkey_len, test_plan.multi_count),
+                generate_bounded_sortkeys(test_plan.multi_count, test_sortkey_len),
                 generate_str_vector_by_random(
                     test_plan.single_value_sz, test_plan.multi_count, test_plan.random_value_size));
 
