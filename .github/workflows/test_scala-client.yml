@@ -25,6 +25,7 @@ on:
         - 'v[0-9]+.*' # release branch
     paths:
         - scala-client/**
+        - .github/workflows/test_scala-client.yml
 
   workflow_dispatch:
 
@@ -38,7 +39,11 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        java: [ '8', '11']
+        # '8.0.512+9' instead of '8': the latest Temurin 8 release (8.0.514+1)
+        # has broken assets and setup-java intermittently fails to unpack it;
+        # master's scala workflow pinned the previous release for the same
+        # reason. Unpin once 8.0.514+1 is republished.
+        java: [ '8.0.512+9', '11']
     # The onebox started by the client tests bundles a ZooKeeper whose JMX
     # agent aborts on JDK 8 in cgroup v2 containers (same failure as
     # scripts/start_zk.sh); zkServer.sh forwards SERVER_JVMFLAGS to it.
@@ -59,6 +64,16 @@ jobs:
         with:
           java-version: ${{ matrix.java }}
           distribution: temurin
+      - name: Install sbt
+        # ubuntu-latest stopped shipping sbt when the image moved to 24.04;
+        # install it explicitly like lint_and_test_scala-client.yml on master.
+        run: |
+          curl -s "https://get.sdkman.io" | bash
+          source "${HOME}/.sdkman/bin/sdkman-init.sh"
+          sdk install sbt 1.10.11
+          sbt -V
       - name: ci
         working-directory: scala-client
-        run: ./scripts/ci-test.sh
+        run: |
+          source "${HOME}/.sdkman/bin/sdkman-init.sh"
+          ./scripts/ci-test.sh
