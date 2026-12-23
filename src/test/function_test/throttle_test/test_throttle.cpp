@@ -126,6 +126,8 @@ struct throttle_test_recorder
     {
         total_qps = total_successful_times / (kLimitDurationMs / 1000);
         total_size_per_sec = total_successful_size / (kLimitDurationMs / 1000);
+        fmt::print(
+            "RESULT {}: qps={}, size_per_sec={}\n", test_name, total_qps, total_size_per_sec);
     }
 };
 
