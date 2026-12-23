@@ -69,83 +69,93 @@ static __thread tls_tracker_hack s_hack;
 
 void task_tracker::wait_outstanding_tasks()
 {
-    for (int i = 0; i < _task_bucket_count; i++) {
-        while (true) {
-            trackable_task::owner_delete_state prepare_state;
-            trackable_task *tcm;
+    bool found = false;
+    do {
+        found = false;
+        for (int i = 0; i < _task_bucket_count; i++) {
+            while (true) {
+                trackable_task::owner_delete_state prepare_state;
+                trackable_task *tcm;
 
-            {
-                utils::auto_lock<::dsn::utils::ex_lock_nr_spin> l(_outstanding_tasks_lock[i]);
-                auto n = _outstanding_tasks[i].next();
-                if (n != &_outstanding_tasks[i]) {
-                    tcm = CONTAINING_RECORD(n, trackable_task, _dl);
+                {
+                    utils::auto_lock<::dsn::utils::ex_lock_nr_spin> l(_outstanding_tasks_lock[i]);
+                    auto n = _outstanding_tasks[i].next();
+                    if (n != &_outstanding_tasks[i]) {
+                        found = true;
+                        tcm = CONTAINING_RECORD(n, trackable_task, _dl);
 
-                    // try to get the lock
-                    prepare_state = tcm->owner_delete_prepare();
-                } else
-                    break; // assuming nobody is putting tasks into it anymore
-            }
-
-            switch (prepare_state) {
-            // tracker get the lock
-            case trackable_task::OWNER_DELETE_NOT_LOCKED:
-                if (s_hack.under_simulation()) {
-                    task *tsk = tcm->_task;
-                    tsk->add_ref(); // released after delete commit
-                    tcm->owner_delete_commit();
-
-                    tsk->wait();        // wait outside the delete spin lock
-                    tsk->release_ref(); // added before delete commit
-                } else {
-                    tcm->_task->wait();
-                    tcm->owner_delete_commit();
+                        // try to get the lock
+                        prepare_state = tcm->owner_delete_prepare();
+                    } else
+                        break;
                 }
-                break;
-            case trackable_task::OWNER_DELETE_LOCKED:
-            case trackable_task::OWNER_DELETE_FINISHED:
-                break;
+
+                switch (prepare_state) {
+                // tracker get the lock
+                case trackable_task::OWNER_DELETE_NOT_LOCKED:
+                    if (s_hack.under_simulation()) {
+                        task *tsk = tcm->_task;
+                        tsk->add_ref(); // released after delete commit
+                        tcm->owner_delete_commit();
+
+                        tsk->wait();        // wait outside the delete spin lock
+                        tsk->release_ref(); // added before delete commit
+                    } else {
+                        tcm->_task->wait();
+                        tcm->owner_delete_commit();
+                    }
+                    break;
+                case trackable_task::OWNER_DELETE_LOCKED:
+                case trackable_task::OWNER_DELETE_FINISHED:
+                    break;
+                }
             }
         }
-    }
+    } while (found);
 }
 
 void task_tracker::cancel_outstanding_tasks()
 {
-    for (int i = 0; i < _task_bucket_count; i++) {
-        while (true) {
-            trackable_task::owner_delete_state prepare_state;
-            trackable_task *tcm;
+    bool found = false;
+    do {
+        found = false;
+        for (int i = 0; i < _task_bucket_count; i++) {
+            while (true) {
+                trackable_task::owner_delete_state prepare_state;
+                trackable_task *tcm;
 
-            {
-                utils::auto_lock<::dsn::utils::ex_lock_nr_spin> l(_outstanding_tasks_lock[i]);
-                auto n = _outstanding_tasks[i].next();
-                if (n != &_outstanding_tasks[i]) {
-                    tcm = CONTAINING_RECORD(n, trackable_task, _dl);
-                    prepare_state = tcm->owner_delete_prepare();
-                } else
-                    break; // assuming nobody is putting tasks into it anymore
-            }
-
-            switch (prepare_state) {
-            case trackable_task::OWNER_DELETE_NOT_LOCKED:
-                if (s_hack.under_simulation()) {
-                    task *tsk = tcm->_task;
-                    tsk->add_ref(); // released after delete commit
-                    tcm->owner_delete_commit();
-
-                    tsk->cancel(true);  // cancel outside the delete spin lock
-                    tsk->release_ref(); // added before delete commit
-                } else {
-                    tcm->_task->cancel(true);
-                    tcm->owner_delete_commit();
+                {
+                    utils::auto_lock<::dsn::utils::ex_lock_nr_spin> l(_outstanding_tasks_lock[i]);
+                    auto n = _outstanding_tasks[i].next();
+                    if (n != &_outstanding_tasks[i]) {
+                        found = true;
+                        tcm = CONTAINING_RECORD(n, trackable_task, _dl);
+                        prepare_state = tcm->owner_delete_prepare();
+                    } else
+                        break;
                 }
-                break;
-            case trackable_task::OWNER_DELETE_LOCKED:
-            case trackable_task::OWNER_DELETE_FINISHED:
-                break;
+
+                switch (prepare_state) {
+                case trackable_task::OWNER_DELETE_NOT_LOCKED:
+                    if (s_hack.under_simulation()) {
+                        task *tsk = tcm->_task;
+                        tsk->add_ref(); // released after delete commit
+                        tcm->owner_delete_commit();
+
+                        tsk->cancel(true);  // cancel outside the delete spin lock
+                        tsk->release_ref(); // added before delete commit
+                    } else {
+                        tcm->_task->cancel(true);
+                        tcm->owner_delete_commit();
+                    }
+                    break;
+                case trackable_task::OWNER_DELETE_LOCKED:
+                case trackable_task::OWNER_DELETE_FINISHED:
+                    break;
+                }
             }
         }
-    }
+    } while (found);
 }
 
 int task_tracker::cancel_but_not_wait_outstanding_tasks()

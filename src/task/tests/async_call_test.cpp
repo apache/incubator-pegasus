@@ -261,3 +261,37 @@ TEST(async_call_test, task_destructor)
     }
     ASSERT_TRUE(spin_wait([&]() { return simple_task::allocate_count.load() == 0; }, 10));
 }
+
+TEST(async_call_test, cancel_outstanding_tasks_multi_bucket)
+{
+    dsn::task_tracker tracker(13);
+    constexpr int kChildCount = 16;
+    std::vector<task_ptr> child_tasks(kChildCount);
+    std::atomic<bool> started(false);
+
+    auto parent = tasking::enqueue(LPC_TEST_CLIENTLET, &tracker, [&] {
+        started.store(true);
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+        std::vector<std::thread> workers;
+        workers.reserve(kChildCount);
+        for (int i = 0; i < kChildCount; ++i) {
+            workers.emplace_back([&, i] {
+                child_tasks[i] = tasking::enqueue(
+                    LPC_TEST_CLIENTLET, &tracker, [] {}, 0, std::chrono::seconds(30));
+            });
+        }
+        for (auto &worker : workers) {
+            worker.join();
+        }
+    });
+    ASSERT_NE(nullptr, parent);
+
+    ASSERT_TRUE(spin_wait([&]() { return started.load(); }, 50));
+    tracker.cancel_outstanding_tasks();
+
+    for (int i = 0; i < kChildCount; ++i) {
+        ASSERT_NE(nullptr, child_tasks[i]);
+        EXPECT_FALSE(child_tasks[i]->cancel(true));
+    }
+}
