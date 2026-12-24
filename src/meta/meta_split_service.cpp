@@ -154,7 +154,11 @@ void meta_split_service::register_child_on_meta(register_child_rpc rpc)
 
     zauto_write_lock l(app_lock());
     std::shared_ptr<app_state> app = _state->get_app(app_name);
-    CHECK(app, "app({}) is not existed", app_name);
+    if (app == nullptr) {
+        LOG_WARNING("app({}) is not existed, ignore register child request", app_name);
+        response.err = ERR_APP_NOT_EXIST;
+        return;
+    }
     CHECK(app->is_stateful, "app({}) is stateless currently", app_name);
 
     const gpid &parent_gpid = request.parent_config.pid;
@@ -270,7 +274,11 @@ void meta_split_service::on_add_child_on_remote_storage_reply(error_code ec,
 
     zauto_write_lock l(app_lock());
     std::shared_ptr<app_state> app = _state->get_app(app_name);
-    CHECK(app, "app({}) is not existed", app_name);
+    if (app == nullptr) {
+        LOG_WARNING("app({}) is not existed, ignore add child reply", app_name);
+        response.err = ERR_APP_NOT_EXIST;
+        return;
+    }
     CHECK(app->is_stateful, "app({}) is stateless currently", app_name);
 
     const gpid &parent_gpid = request.parent_config.pid;
@@ -492,7 +500,11 @@ void meta_split_service::notify_stop_split(notify_stop_split_rpc rpc)
     auto &response = rpc.response();
     zauto_write_lock l(app_lock());
     std::shared_ptr<app_state> app = _state->get_app(request.app_name);
-    CHECK(app, "app({}) is not existed", request.app_name);
+    if (app == nullptr) {
+        LOG_WARNING("app({}) is not existed, ignore notify stop split request", request.app_name);
+        response.err = ERR_APP_NOT_EXIST;
+        return;
+    }
     CHECK(app->is_stateful, "app({}) is stateless currently", request.app_name);
     CHECK(request.meta_split_status == split_status::PAUSING ||
               request.meta_split_status == split_status::CANCELING,
@@ -575,7 +587,11 @@ void meta_split_service::query_child_state(query_child_state_rpc rpc)
 
     zauto_read_lock l(app_lock());
     std::shared_ptr<app_state> app = _state->get_app(app_name);
-    CHECK(app, "app({}) is not existed", app_name);
+    if (app == nullptr) {
+        LOG_WARNING("app({}) is not existed, ignore query child state request", app_name);
+        response.err = ERR_APP_NOT_EXIST;
+        return;
+    }
     CHECK(app->is_stateful, "app({}) is stateless currently", app_name);
 
     if (app->partition_count == request.partition_count) {
