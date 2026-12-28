@@ -128,7 +128,7 @@ protected:
             {"rocksdb.blob_garbage_collection_age_cutoff", "0.25", "0.250000"},
             {"rocksdb.blob_file_size", "536870912", "536870912"},
             {"rocksdb.level0_file_num_compaction_trigger", "4", "4"},
-            {"rocksdb.max_bytes_for_level_multiplier", "10", "10"},
+            {"rocksdb.max_bytes_for_level_multiplier", "10", "10.000000"},
             {"rocksdb.max_bytes_for_level_base", "671088640", "671088640"},
             {"rocksdb.target_file_size_base", "67108864", "67108864"},
             {"rocksdb.max_write_buffer_number", "3", "3"},
