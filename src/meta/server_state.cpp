@@ -2787,6 +2787,12 @@ void server_state::set_app_envs(const app_env_rpc &env_rpc)
 
         zauto_write_lock l(_lock);
         std::shared_ptr<app_state> app = get_app(app_name);
+        if (app == nullptr) {
+            LOG_ERROR("set app envs failed since app({}) has just been dropped", app_name);
+            env_rpc.response().err = ERR_APP_DROPPED;
+            env_rpc.response().hint_message = "app has just been dropped";
+            return;
+        }
         std::string old_envs = dsn::utils::kv_map_to_string(app->envs, ',', '=');
         for (int idx = 0; idx < keys.size(); idx++) {
             app->envs[keys[idx]] = values[idx];
@@ -2857,6 +2863,12 @@ void server_state::del_app_envs(const app_env_rpc &env_rpc)
 
         zauto_write_lock l(_lock);
         std::shared_ptr<app_state> app = get_app(app_name);
+        if (app == nullptr) {
+            LOG_ERROR("del app envs failed since app({}) has just been dropped", app_name);
+            env_rpc.response().err = ERR_APP_DROPPED;
+            env_rpc.response().hint_message = "app has just been dropped";
+            return;
+        }
         std::string old_envs = dsn::utils::kv_map_to_string(app->envs, ',', '=');
         for (const auto &key : keys) {
             app->envs.erase(key);
@@ -2947,6 +2959,12 @@ void server_state::clear_app_envs(const app_env_rpc &env_rpc)
 
             zauto_write_lock l(_lock);
             std::shared_ptr<app_state> app = get_app(app_name);
+            if (app == nullptr) {
+                LOG_ERROR("clear app envs failed since app({}) has just been dropped", app_name);
+                env_rpc.response().err = ERR_APP_DROPPED;
+                env_rpc.response().hint_message = "app has just been dropped";
+                return;
+            }
             std::string old_envs = dsn::utils::kv_map_to_string(app->envs, ',', '=');
             if (prefix.empty()) {
                 app->envs.clear();
@@ -3128,6 +3146,13 @@ void server_state::update_compaction_envs_on_remote_storage(start_manual_compact
 
         zauto_write_lock l(_lock);
         auto app = get_app(app_name);
+        if (app == nullptr) {
+            LOG_ERROR("update manual compaction envs failed since app({}) has just been dropped",
+                      app_name);
+            rpc.response().err = ERR_APP_DROPPED;
+            rpc.response().hint_msg = "app has just been dropped";
+            return;
+        }
         std::string old_envs = dsn::utils::kv_map_to_string(app->envs, ',', '=');
         for (int idx = 0; idx < keys.size(); idx++) {
             app->envs[keys[idx]] = values[idx];
